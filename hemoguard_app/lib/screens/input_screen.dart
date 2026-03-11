@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hemoguard_app/screens/history_screen.dart';
 import 'package:hemoguard_app/widgets/feature_input_field.dart';
 import 'package:hemoguard_app/widgets/image_scanner_box.dart';
 import 'package:image_picker/image_picker.dart';
@@ -158,7 +159,10 @@ class _InputScreenState extends State<InputScreen> {
         if (!mounted) return;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => ResultScreen(result: result)),
+          MaterialPageRoute(
+            builder: (context) =>
+                ResultScreen(result: result, cbcData: _formData),
+          ),
         );
       } else {
         if (!mounted) return;
@@ -181,6 +185,15 @@ class _InputScreenState extends State<InputScreen> {
           'HemoGuard Analyzer',
           style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history, color: Colors.white, size: 30),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const HistoryScreen()),
+            ),
+          ),
+        ],
         centerTitle: true,
         backgroundColor: Colors.red.shade700,
       ),

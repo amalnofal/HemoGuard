@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "131055207626",
+    "project_id": "hemoguard-89e45",
+    "storage_bucket": "hemoguard-89e45.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:131055207626:android:f15342c1643e505214e033",
+        "android_client_info": {
+          "package_name": "com.example.hemoguard_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCBGpVhoJJCdJZCw_PtQBOAiGeDr2ZuO34"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

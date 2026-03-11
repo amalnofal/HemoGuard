@@ -1,14 +1,26 @@
+import 'dart:developer';
+import 'dart:io';
+
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:hemoguard_app/models/cbc_features.dart';
 import 'package:hemoguard_app/widgets/info_icon.dart';
 import 'package:syncfusion_flutter_gauges/gauges.dart';
 import '../models/prediction_model.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   final PredictionResult result;
+  final Map<String, dynamic> cbcData;
 
-  const ResultScreen({super.key, required this.result});
+  const ResultScreen({super.key, required this.result, required this.cbcData});
 
+  @override
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  // دالة لجلب قيمة المؤشر بناءً على مستوى الخطورة
   double _getGaugeValue(String riskLevel) {
     switch (riskLevel) {
       case 'Low Risk':
@@ -25,9 +37,51 @@ class ResultScreen extends StatelessWidget {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _saveAnalysisToFirebase();
+  }
+
+  Future<void> _saveAnalysisToFirebase() async {
+    try {
+      DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
+      String deviceId = "";
+
+      if (Platform.isAndroid) {
+        AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+        deviceId = androidInfo.id;
+      } else if (Platform.isIOS) {
+        IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
+        deviceId = iosInfo.identifierForVendor ?? "unknown_ios";
+      }
+
+      await FirebaseFirestore.instance.collection('users').doc(deviceId).set(
+        {
+          'all_tests': FieldValue.arrayUnion([
+            {
+              'hgb': widget.cbcData['HGB'],
+              'mcv': widget.cbcData['MCV'],
+              'mch': widget.cbcData['MCH'],
+              'diagnosis': widget.result.diagnosis,
+              'risk_level': widget.result.riskLevel,
+              'timestamp': DateTime.now()
+                  .toIso8601String(), 
+            },
+          ]),
+        },
+        SetOptions(merge: true),
+      );
+
+      log("✅ تم إضافة التحليل لقائمة المريض بنجاح");
+    } catch (e) {
+      log("❌ خطأ في الحفظ: $e");
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final Color mainColor = Colors.red.shade400;
-    final double gaugeValue = _getGaugeValue(result.riskLevel);
+    final double gaugeValue = _getGaugeValue(widget.result.riskLevel);
 
     return Scaffold(
       appBar: AppBar(
@@ -40,10 +94,8 @@ class ResultScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            // Red Flags — تظهر أولاً للتحذير
-            if (result.redFlags.isNotEmpty) _buildRedFlagsSection(),
+            if (widget.result.redFlags.isNotEmpty) _buildRedFlagsSection(),
 
-            // الكارت المدمج الذي يحتوي على الـ Gauge والتشخيص
             _buildDiagnosisCardWithGauge(gaugeValue, mainColor),
 
             const SizedBox(height: 24),
@@ -54,7 +106,6 @@ class ResultScreen extends StatelessWidget {
     );
   }
 
-  // === الكارت المدمج الجديد ===
   Widget _buildDiagnosisCardWithGauge(double gaugeValue, Color color) {
     return Card(
       elevation: 4,
@@ -72,7 +123,6 @@ class ResultScreen extends StatelessWidget {
                 color: Colors.grey,
               ),
             ),
-
             SizedBox(
               height: 130,
               child: SfRadialGauge(
@@ -84,9 +134,7 @@ class ResultScreen extends StatelessWidget {
                     showTicks: false,
                     startAngle: 180,
                     endAngle: 0,
-
                     canScaleToFit: true,
-
                     axisLineStyle: const AxisLineStyle(
                       thickness: 0.25,
                       cornerStyle: CornerStyle.bothCurve,
@@ -138,26 +186,22 @@ class ResultScreen extends StatelessWidget {
                 ],
               ),
             ),
-
             Text(
-              result.riskLevel,
+              widget.result.riskLevel,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),
             ),
-
             const Divider(height: 30, thickness: 1, indent: 20, endIndent: 20),
-
-            // 2. التشخيص المتوقع
             const Text(
               "التشخيص المتوقع",
               style: TextStyle(fontSize: 16, color: Colors.grey),
             ),
             const SizedBox(height: 8),
             Text(
-              result.diagnosis,
+              widget.result.diagnosis,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20,
@@ -167,7 +211,7 @@ class ResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 15),
             Text(
-              result.medicalAdvice,
+              widget.result.medicalAdvice,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16, height: 1.4),
               textDirection: TextDirection.rtl,
@@ -190,12 +234,11 @@ class ResultScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.start,
+          const Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.red),
-              const SizedBox(width: 8),
-              const Text(
+              Icon(Icons.warning_amber_rounded, color: Colors.red),
+              SizedBox(width: 8),
+              Text(
                 "تحذيرات قيم خطيرة !",
                 style: TextStyle(
                   fontSize: 16,
@@ -206,9 +249,8 @@ class ResultScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          ...result.redFlags.map((flag) {
+          ...widget.result.redFlags.map((flag) {
             String elementKey = CBCFeatures.getKeyFromText(flag);
-
             return Row(
               children: [
                 if (elementKey.isNotEmpty)
@@ -242,7 +284,7 @@ class ResultScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 15),
-        ...result.actionPlan.map(
+        ...widget.result.actionPlan.map(
           (step) => Card(
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
