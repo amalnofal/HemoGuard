@@ -11,7 +11,7 @@ class ApiService {
     ),
   );
 
-  final String _baseUrl = "http://192.168.1.5:8000/predict";
+  final String _baseUrl = "http://10.0.2.2:8000/predict";
 
   Future<PredictionResult?> predictAnemia(Map<String, double> cbcData) async {
     try {

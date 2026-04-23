@@ -7,7 +7,7 @@ import pandas as pd
 # ============================================================
 # تحميل الموديل
 # ============================================================
-model = joblib.load('smart_anemia_model.pkl')
+model = joblib.load('anemia_model.pkl')
 
 app = FastAPI(title="HemoGuard API", version="3.0")
 

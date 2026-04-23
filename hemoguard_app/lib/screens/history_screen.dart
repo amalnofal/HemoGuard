@@ -212,7 +212,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                       getDotPainter: (spot, percent, barData, index) {
                         Color dotColor;
                         if (spot.y == 4) {
-                          dotColor = Colors.purple.shade900; // لون حرج جداً
+                          dotColor = Colors.purple.shade900;
                         } else if (spot.y == 3) {
                           dotColor = Colors.red;
                         } else if (spot.y == 2) {
@@ -297,19 +297,25 @@ class _HistoryScreenState extends State<HistoryScreen>
               LineChartData(
                 minY: 0,
                 maxY: max,
-                // 2. تلوين منطقة الرينج الطبيعي فقط في الخلفية ✅
                 rangeAnnotations: RangeAnnotations(
                   horizontalRangeAnnotations: [
                     HorizontalRangeAnnotation(
                       y1: normalMin,
                       y2: normalMax,
-                      color: Colors.green.withValues(
-                        alpha: 0.15,
-                      ), // لون أخضر خفيف جداً ومنظم
+                      color: Colors.green.withValues(alpha: 0.15),
                     ),
                   ],
                 ),
-                // 3. إضافة خطوط إرشادية (Dashed Lines) لحدود المنطقة الطبيعية ✅
+                // تظبيط شكل شبكة الرسم البياني (إخفاء المربعات)
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  getDrawingHorizontalLine: (value) => FlLine(
+                    color: Colors.grey.withValues(alpha: 0.2),
+                    strokeWidth: 1,
+                    dashArray: [5, 5],
+                  ),
+                ),
                 extraLinesData: ExtraLinesData(
                   horizontalLines: [
                     HorizontalLine(
@@ -325,6 +331,50 @@ class _HistoryScreenState extends State<HistoryScreen>
                       dashArray: [5, 5],
                     ),
                   ],
+                ),
+                // إضافة العناوين والمحاور (التواريخ بدل الأرقام)
+                titlesData: FlTitlesData(
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 30,
+                      interval: 1,
+                      getTitlesWidget: (value, meta) {
+                        int index = value.toInt();
+
+                        if (index >= 0 && index < tests.length) {
+                          try {
+                            String fullDate = tests[index]['timestamp']
+                                .toString();
+                            DateTime date = DateTime.parse(fullDate);
+                            String shortDate = "${date.day}/${date.month}";
+
+                            return SideTitleWidget(
+                              meta: meta,
+                              space: 8,
+                              child: Text(
+                                shortDate,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            );
+                          } catch (e) {
+                            return const SizedBox.shrink();
+                          }
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                 ),
                 lineBarsData: [
                   LineChartBarData(
@@ -343,12 +393,13 @@ class _HistoryScreenState extends State<HistoryScreen>
                     barWidth: 4,
                     dotData: FlDotData(
                       show: true,
+
                       getDotPainter: (spot, percent, barData, index) =>
                           FlDotCirclePainter(
                             radius: 4,
                             color: (spot.y >= normalMin && spot.y <= normalMax)
                                 ? Colors.green
-                                : Colors.red, // تلوين النقطة حسب حالتها
+                                : Colors.red,
                             strokeWidth: 2,
                             strokeColor: Colors.white,
                           ),

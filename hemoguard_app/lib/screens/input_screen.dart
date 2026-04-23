@@ -176,7 +176,7 @@ class _InputScreenState extends State<InputScreen> {
     }
   }
 
-  // 🎨 تصميم الواجهة
+  // UI تصميم الواجهة
   @override
   Widget build(BuildContext context) {
     return Scaffold(
